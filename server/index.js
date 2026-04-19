@@ -3,11 +3,13 @@ const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
 const XLSX = require('xlsx');
+const path = require('path');
+
 const db = require('./db');
-const app = express();
-const server = http.createServer(app);
 const { exportToGoogleSheets } = require('./googleSheets');
 
+const app = express();
+const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
@@ -18,14 +20,14 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-const prefixes = {
-  Withdrawal: 'W',
-  Deposit: 'D',
-  Loan: 'L',
-  Others: 'O'
-};
+const isProd = process.env.NODE_ENV === 'production';
+const resourcesPath = process.env.APP_RESOURCES_PATH || process.resourcesPath;
+
+const clientDistPath = isProd
+  ? path.join(resourcesPath, 'client-dist')
+  : path.join(__dirname, '../client/dist');
 
 function broadcastQueues() {
   db.all(`SELECT * FROM queues ORDER BY id ASC`, [], (err, rows) => {
@@ -35,8 +37,8 @@ function broadcastQueues() {
   });
 }
 
-app.get('/', (req, res) => {
-  res.send('Queueing system backend is running');
+io.on('connection', () => {
+  console.log('A client connected');
 });
 
 app.get('/api/queues', (req, res) => {
@@ -69,8 +71,7 @@ app.post('/api/queues', (req, res) => {
         return res.status(400).json({ error: 'Invalid or inactive transaction type.' });
       }
 
-      const prefix =
-        cleanedType.charAt(0).toUpperCase() || 'X';
+      const prefix = cleanedType.charAt(0).toUpperCase() || 'X';
 
       db.get(
         `SELECT COUNT(*) as count FROM queues WHERE transaction_type = ?`,
@@ -157,40 +158,19 @@ app.post('/api/queues/:id/cancel', (req, res) => {
   );
 });
 
-app.get('/api/reports/export', (req, res) => {
-  db.all(
-    `SELECT 
-      queue_no,
-      transaction_type,
-      status,
-      counter,
-      created_at,
-      served_at
-     FROM queues
-     ORDER BY id DESC`,
-    [],
-    (err, rows) => {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-
-      if (!rows.length) {
-        return res.send('');
-      }
-
-      const headers = Object.keys(rows[0]).join(',');
-      const data = rows
-        .map(row => Object.values(row).join(','))
-        .join('\n');
-
-      const csv = `${headers}\n${data}`;
-
-      res.setHeader('Content-Disposition', 'attachment; filename="queue-reports.csv"');
-      res.setHeader('Content-Type', 'text/csv');
-
-      res.send(csv);
+app.delete('/api/queues/reset', (req, res) => {
+  db.run(`DELETE FROM queues`, [], function (err) {
+    if (err) {
+      return res.status(500).json({ error: err.message });
     }
-  );
+
+    broadcastQueues();
+
+    res.json({
+      success: true,
+      message: 'All queue records have been reset.'
+    });
+  });
 });
 
 app.get('/api/display', (req, res) => {
@@ -247,11 +227,6 @@ app.get('/api/dashboard', (req, res) => {
   );
 });
 
-io.on('connection', () => {
-  console.log('A client connected');
-});
-
-
 app.get('/api/reports/export', (req, res) => {
   db.all(
     `SELECT 
@@ -289,6 +264,39 @@ app.get('/api/reports/export', (req, res) => {
       );
 
       res.send(buffer);
+    }
+  );
+});
+
+app.get('/api/reports/export-google-sheets', (req, res) => {
+  db.all(
+    `SELECT 
+      queue_no,
+      transaction_type,
+      status,
+      counter,
+      created_at,
+      served_at
+     FROM queues
+     ORDER BY id DESC`,
+    [],
+    async (err, rows) => {
+      if (err) {
+        return res.status(500).json({ error: err.message });
+      }
+
+      try {
+        const sheetUrl = await exportToGoogleSheets(rows);
+        res.json({
+          success: true,
+          sheetUrl
+        });
+      } catch (sheetErr) {
+        console.error('Failed to export to Google Sheets:', sheetErr);
+        res.status(500).json({
+          error: 'Failed to export report to Google Sheets.'
+        });
+      }
     }
   );
 });
@@ -573,54 +581,6 @@ app.delete('/api/transactions/:id', (req, res) => {
   );
 });
 
-app.delete('/api/queues/reset', (req, res) => {
-  db.run(`DELETE FROM queues`, [], function (err) {
-    if (err) {
-      return res.status(500).json({ error: err.message });
-    }
-
-    broadcastQueues();
-
-    res.json({
-      success: true,
-      message: 'All queue records have been reset.'
-    });
-  });
-});
-
-app.get('/api/reports/export-google-sheets', (req, res) => {
-  db.all(
-    `SELECT 
-      queue_no,
-      transaction_type,
-      status,
-      counter,
-      created_at,
-      served_at
-     FROM queues
-     ORDER BY id DESC`,
-    [],
-    async (err, rows) => {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-
-      try {
-        const sheetUrl = await exportToGoogleSheets(rows);
-        res.json({
-          success: true,
-          sheetUrl
-        });
-      } catch (sheetErr) {
-        console.error('Failed to export to Google Sheets:', sheetErr);
-        res.status(500).json({
-          error: 'Failed to export report to Google Sheets.'
-        });
-      }
-    }
-  );
-});
-
 app.delete('/api/transactions/reset-defaults', (req, res) => {
   const defaults = ['Withdrawal', 'Deposit', 'Loan', 'Others'];
 
@@ -657,6 +617,7 @@ app.get('/api/admin/user-settings', (req, res) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
+
     res.json(row || { username: 'admin', password: 'admin123' });
   });
 });
@@ -789,23 +750,12 @@ app.put('/api/reset-settings', (req, res) => {
   });
 });
 
-app.delete('/api/queues/reset', (req, res) => {
-  db.run(`DELETE FROM queues`, [], function (err) {
-    if (err) {
-      return res.status(500).json({ error: err.message });
-    }
+app.use(express.static(clientDistPath));
 
-    if (typeof broadcastQueues === 'function') {
-      broadcastQueues();
-    }
-
-    res.json({
-      success: true,
-      message: 'All queue records have been reset.'
-    });
-  });
+app.get(/.*/, (req, res) => {
+  res.sendFile(path.join(clientDistPath, 'index.html'));
 });
 
-server.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });

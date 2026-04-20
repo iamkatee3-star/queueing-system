@@ -12,8 +12,9 @@ function createWindow() {
     width: 1200,
     height: 800
   });
-
+setTimeout(() => {
   mainWindow.loadURL('http://localhost:5000');
+}, 2000);
   mainWindow.webContents.openDevTools();
 }
 

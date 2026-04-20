@@ -464,9 +464,11 @@ body {
 .display-container {
   padding: 40px;
   font-family: 'Poppins', sans-serif;
+  background: #efefef;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
-/* TITLES */
 .title {
   font-size: 60px;
   font-weight: 800;
@@ -479,21 +481,20 @@ body {
   margin: 30px 0 10px;
 }
 
-/* NOW SERVING */
-.now-serving-row {
-  display: flex;
+.now-serving-row.dynamic-counters {
+  display: grid;
   gap: 30px;
+  align-items: stretch;
 }
 
 .now-card {
   border: 3px solid black;
   border-radius: 25px;
   padding: 20px;
-  width: 260px;
   text-align: center;
+  background: white;
 }
 
-/* BLUE BOX */
 .queue-box {
   background: #114fad;
   color: white;
@@ -509,11 +510,11 @@ body {
   font-weight: bold;
 }
 
-/* NEXT IN LINE */
 .next-container {
   border: 3px solid black;
   padding: 25px;
   margin-top: 10px;
+  background: white;
 }
 
 .next-grid {
@@ -529,6 +530,33 @@ body {
   text-align: center;
   font-size: 25px;
   font-weight: bold;
+  background: white;
+}
+
+@media (max-width: 1200px) {
+  .title {
+    font-size: 46px;
+  }
+
+  .subtitle {
+    font-size: 28px;
+  }
+
+  .queue-box {
+    font-size: 28px;
+  }
+
+  .counter-label {
+    font-size: 22px;
+  }
+
+  .next-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .next-pill {
+    font-size: 20px;
+  }
 }
 
 /* ADMIN PAGE */
@@ -2063,4 +2091,92 @@ body {
   .display-board-right {
     width: 320px;
   }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .thermal-ticket {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+    color: #000;
+    background: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    text-align: center;
+  }
+
+  .thermal-header {
+    margin-bottom: 10px;
+  }
+
+  .thermal-system-name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .thermal-subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+  }
+
+  .thermal-divider {
+    border-top: 1px dashed #000;
+    margin: 10px 0;
+  }
+
+  .thermal-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    margin: 4px 0;
+  }
+
+  .thermal-label {
+    margin: 10px 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .thermal-queue-number {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.1;
+    word-break: break-word;
+    margin: 8px 0;
+  }
+
+  .thermal-note,
+  .thermal-thankyou {
+    font-size: 13px;
+    margin: 8px 0 0;
+  }
+}
+
+.print-only {
+  display: none;
 }

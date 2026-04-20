@@ -36,9 +36,7 @@ export default function QueueResult() {
         );
       } catch (error) {
         console.error('Failed to create queue:', error);
-      } setTimeout(() => {
-        window.print();
-        }, 500);
+      }
     };
 
     if (type) {
@@ -47,15 +45,12 @@ export default function QueueResult() {
   }, [type]);
 
   const handlePrint = () => {
+    if (!queueNo) return;
     window.print();
 
     window.onafterprint = () => {
       navigate('/');
     };
-  };
-
-  const handleCancel = () => {
-    navigate('/');
   };
 
   return (
@@ -64,7 +59,7 @@ export default function QueueResult() {
         <p className="result-small-text">Your Queue number is</p>
 
         <div className="result-queue-flash">
-          {queueNo || 'W-123'}
+          {queueNo || '...'}
         </div>
 
         <p className="result-wait-text">
@@ -72,12 +67,12 @@ export default function QueueResult() {
         </p>
 
         <div className="result-button-stack">
-          <button className="result-pill-button print-fill" onClick={handlePrint}>
+          <button
+            className="result-pill-button print-fill"
+            onClick={handlePrint}
+            disabled={!queueNo}
+          >
             Print
-          </button>
-
-          <button className="result-pill-button" onClick={handleCancel}>
-            Cancel
           </button>
         </div>
       </div>
@@ -92,24 +87,24 @@ export default function QueueResult() {
 
         <div className="thermal-row">
           <span>Date</span>
-          <span>{createdAt || '13/04/2026'}</span>
+          <span>{createdAt || '-'}</span>
         </div>
 
         <div className="thermal-row">
           <span>Time</span>
-          <span>{createdTime || '07:30 PM'}</span>
+          <span>{createdTime || '-'}</span>
         </div>
 
         <div className="thermal-row">
           <span>Transaction</span>
-          <span>{type || 'N/A'}</span>
+          <span>{type || '-'}</span>
         </div>
 
         <div className="thermal-divider dashed" />
 
         <p className="thermal-label">QUEUE NO.</p>
         <div className="thermal-queue-number">
-          {queueNo || 'W-123'}
+          {queueNo || '...'}
         </div>
 
         <div className="thermal-divider dashed" />

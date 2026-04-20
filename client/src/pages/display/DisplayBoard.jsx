@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 
+const DEFAULT_COUNTERS = ['Counter 1', 'Counter 2', 'Counter 3', 'Counter 4'];
+
+const COUNTER_COLOR_CLASS = {
+  'Counter 1': 'counter-color-1',
+  'Counter 2': 'counter-color-2',
+  'Counter 3': 'counter-color-3',
+  'Counter 4': 'counter-color-4'
+};
+
 export default function DisplayBoard() {
   const [nowServing, setNowServing] = useState([]);
   const [nextInLine, setNextInLine] = useState([]);
-  const [counters, setCounters] = useState([]);
+  const [counters, setCounters] = useState(DEFAULT_COUNTERS);
 
   useEffect(() => {
     fetchDisplayData();
@@ -40,11 +49,11 @@ export default function DisplayBoard() {
       setCounters(
         activeCounters.length
           ? activeCounters.slice(0, 4)
-          : ['Counter 1', 'Counter 2', 'Counter 3', 'Counter 4']
+          : DEFAULT_COUNTERS
       );
     } catch (error) {
       console.error('Failed to load counters:', error);
-      setCounters(['Counter 1', 'Counter 2', 'Counter 3', 'Counter 4']);
+      setCounters(DEFAULT_COUNTERS);
     }
   };
 
@@ -55,7 +64,27 @@ export default function DisplayBoard() {
     return item ? item.queue_no : '---';
   };
 
-  const nextItems = Array.from({ length: 9 }, (_, index) => nextInLine[index]?.queue_no || '---');
+  const isCounterServing = (counterName) => {
+    return nowServing.some(
+      (queue) => (queue.counter || '').trim() === counterName.trim()
+    );
+  };
+
+  const getCounterColorClass = (counterName) => {
+    return COUNTER_COLOR_CLASS[counterName] || 'counter-color-1';
+  };
+
+  const visibleNowServing = counters.slice(0, 3).map((counterName) => ({
+    counterName,
+    queueNo: getQueueForCounter(counterName),
+    active: isCounterServing(counterName),
+    colorClass: getCounterColorClass(counterName)
+  }));
+
+  const nextItems = Array.from(
+    { length: 9 },
+    (_, index) => nextInLine[index]?.queue_no || '---'
+  );
 
   return (
     <div className="display-page">
@@ -64,9 +93,12 @@ export default function DisplayBoard() {
           <h1 className="display-main-title">Now Serving</h1>
 
           <div className="display-now-serving-row">
-            {counters.slice(0, 3).map((counterName, index) => (
-              <div className="display-now-box" key={`${counterName}-${index}`}>
-                {getQueueForCounter(counterName)}
+            {visibleNowServing.map((item, index) => (
+              <div
+                key={`${item.counterName}-${index}`}
+                className={`display-now-box ${item.active ? item.colorClass : 'inactive'}`}
+              >
+                {item.queueNo}
               </div>
             ))}
           </div>
@@ -86,13 +118,13 @@ export default function DisplayBoard() {
 
         <div className="display-right">
           {counters.slice(0, 4).map((counterName, index) => {
-            const queueNo = getQueueForCounter(counterName);
-            const active = queueNo !== '---';
+            const active = isCounterServing(counterName);
+            const colorClass = getCounterColorClass(counterName);
 
             return (
               <div
                 key={`${counterName}-${index}`}
-                className={`display-counter-pill ${active ? 'active' : ''}`}
+                className={`display-counter-pill ${active ? colorClass : 'inactive'}`}
               >
                 {counterName}
               </div>

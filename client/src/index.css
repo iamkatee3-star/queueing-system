@@ -416,6 +416,51 @@ body {
   }
 }
 
+.display-now-box,
+.display-counter-pill {
+  transition: all 0.25s ease;
+}
+
+.display-now-box.inactive {
+  background: #ffffff;
+  color: #000000;
+  border: 4px solid #000000;
+}
+
+.display-counter-pill.inactive {
+  background: #ffffff;
+  color: #000000;
+  border: 4px solid #000000;
+}
+
+.display-now-box.counter-color-1,
+.display-counter-pill.counter-color-1 {
+  background: #0454c7;
+  color: #ffffff;
+  border: 4px solid #000000;
+}
+
+.display-now-box.counter-color-2,
+.display-counter-pill.counter-color-2 {
+  background: #1f9d55;
+  color: #ffffff;
+  border: 4px solid #000000;
+}
+
+.display-now-box.counter-color-3,
+.display-counter-pill.counter-color-3 {
+  background: #f59e0b;
+  color: #ffffff;
+  border: 4px solid #000000;
+}
+
+.display-now-box.counter-color-4,
+.display-counter-pill.counter-color-4 {
+  background: #dc2626;
+  color: #ffffff;
+  border: 4px solid #000000;
+}
+
 /* ADMIN PAGE */
 .admin-page {
   padding: 50px;

@@ -14,7 +14,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ececec;
+  background: url('./tam-an-bg.jpg') no-repeat center center/cover;
 }
 
 /* WELCOME PAGE */
